@@ -1,0 +1,17 @@
+{
+  "name": "tgz-boardgame-kr",
+  "version": "1.0.0",
+  "description": "위대한 짐바브웨(The Great Zimbabwe) 보드게임 한국어 오프라인 솔로/AI 안드로이드 앱",
+  "scripts": {
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android",
+    "android:build": "npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

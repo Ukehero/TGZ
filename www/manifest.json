@@ -1,0 +1,10 @@
+{
+  "name": "위대한 짐바브웨 (TGZ) 한국어판",
+  "short_name": "위대한 짐바브웨",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1c1917",
+  "theme_color": "#292524",
+  "orientation": "any",
+  "lang": "ko"
+}

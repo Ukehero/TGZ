@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#1c1917" />
+<link rel="manifest" href="./manifest.json" />
+<title>위대한 짐바브웨 (TGZ) — 한글판</title>
+<style>
+  :root {
+    --bg: #1c1917;
+    --panel: #292524;
+    --panel2: #36302d;
+    --border: #44403c;
+    --text: #fafaf9;
+    --muted: #a8a29e;
+    --accent: #eab308;
+    --accent-hover: #ca8a04;
+    --green: #10b981;
+    --red: #ef4444;
+    --blue: #38bdf8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    overflow: hidden;
+  }
+  button {
+    font-family: inherit; cursor: pointer; border: none; border-radius: 10px;
+    font-weight: 700; transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .screen { display: none; width: 100%; height: 100%; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* LOBBY */
+  #lobby-screen {
+    overflow-y: auto; align-items: center; justify-content: flex-start;
+    padding: 20px 16px 40px; background: radial-gradient(circle at top, #36302d 0%, #1c1917 70%);
+  }
+  .lobby-card {
+    width: 100%; max-width: 520px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 18px; padding: 22px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+  }
+  .logo-title {
+    text-align: center; margin: 0 0 6px; font-size: 1.85rem; font-weight: 900;
+    letter-spacing: -0.02em; color: #facc15;
+  }
+  .logo-sub { text-align: center; margin: 0 0 18px; font-size: 0.88rem; color: var(--muted); }
+  .section-label {
+    font-size: 0.82rem; font-weight: 700; color: var(--muted);
+    margin: 14px 0 8px; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .count-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .count-btn {
+    padding: 11px 6px; background: var(--panel2); color: var(--text);
+    border: 2px solid transparent; font-size: 0.9rem;
+  }
+  .count-btn.selected { border-color: var(--accent); background: rgba(234,179,8,0.18); color: #fde047; }
+  .rule-pill {
+    margin-top: 8px; font-size: 0.8rem; color: #e7e5e4; background: rgba(28,25,23,0.65);
+    padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); line-height: 1.45;
+  }
+  .seat-list { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .seat-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--panel2); padding: 8px 12px; border-radius: 12px;
+  }
+  .seat-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+  .seat-name { font-size: 0.88rem; font-weight: 700; flex: 1; }
+  .seat-select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; font-size: 0.84rem; font-weight: 600;
+  }
+  .primary-btn {
+    width: 100%; padding: 14px; font-size: 1.02rem; margin-top: 16px;
+    background: var(--accent); color: #1c1917;
+  }
+  .primary-btn:hover { background: var(--accent-hover); }
+  .secondary-btn {
+    width: 100%; padding: 11px; font-size: 0.92rem; margin-top: 9px;
+    background: #44403c; color: var(--text);
+  }
+  .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+  .btn-row-2 button { margin-top: 0; }
+
+  /* GAME LAYOUT */
+  #game-screen { position: relative; }
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 8px 10px; background: var(--panel); border-bottom: 1px solid var(--border);
+    flex-shrink: 0; z-index: 20;
+  }
+  .top-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+    background: var(--panel2); border: 1px solid var(--border);
+  }
+  .phase-badge { background: rgba(234,179,8,0.18); border-color: var(--accent); color: #fef08a; }
+  .icon-btn {
+    background: var(--panel2); color: var(--text); padding: 6px 10px; font-size: 0.8rem;
+    border: 1px solid var(--border);
+  }
+
+  .player-strip {
+    display: flex; gap: 6px; padding: 6px 8px; overflow-x: auto;
+    background: #231f1d; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .p-card {
+    flex: 1; min-width: 122px; background: var(--panel); border: 2px solid transparent;
+    border-radius: 10px; padding: 6px 8px; font-size: 0.74rem;
+  }
+  .p-card.active-turn { border-color: #facc15; box-shadow: 0 0 0 1px rgba(250,204,21,0.35); }
+  .p-head { display: flex; align-items: center; gap: 5px; font-weight: 800; margin-bottom: 3px; }
+  .p-stats { display: flex; justify-content: space-between; color: #d6d3d1; font-size: 0.72rem; }
+  .p-god { font-size: 0.68rem; color: #fde047; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .workspace {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }
+  @media (min-width: 900px) {
+    .workspace { flex-direction: row; }
+  }
+
+  /* BOARD */
+  .board-wrap {
+    flex: 1; position: relative; overflow: hidden; background: #171412;
+    touch-action: none;
+  }
+  #board-svg { width: 100%; height: 100%; display: block; }
+  .zoom-controls {
+    position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 15;
+  }
+  .zoom-btn {
+    width: 36px; height: 36px; border-radius: 10px; background: rgba(41,37,36,0.92);
+    color: var(--text); border: 1px solid var(--border); font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ACTION PANEL */
+  .action-panel {
+    background: var(--panel); border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; max-height: 46%; flex-shrink: 0; z-index: 18;
+  }
+  @media (min-width: 900px) {
+    .action-panel { width: 370px; max-height: 100%; border-top: none; border-left: 1px solid var(--border); }
+  }
+  .prompt-bar {
+    padding: 9px 12px; background: #3b2f1e; border-bottom: 1px solid #57452b;
+    font-size: 0.85rem; font-weight: 700;
+  }
+  .prompt-sub { font-size: 0.75rem; font-weight: 500; color: #fde68a; margin-top: 2px; }
+  .panel-tabs { display: flex; border-bottom: 1px solid var(--border); background: #231f1d; }
+  .tab-btn {
+    flex: 1; padding: 8px; border-radius: 0; background: transparent; color: var(--muted);
+    font-size: 0.8rem; border-bottom: 2px solid transparent;
+  }
+  .tab-btn.active { color: #facc15; border-bottom-color: #facc15; background: rgba(250,204,21,0.06); }
+  .panel-body { flex: 1; overflow-y: auto; padding: 10px; }
+
+  .action-card {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 11px; margin-bottom: 8px;
+  }
+  .action-card.selected-mode { border-color: #facc15; background: rgba(234,179,8,0.12); }
+  .ac-title { font-size: 0.86rem; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+  .ac-desc { font-size: 0.74rem; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .ac-btn-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .mini-btn {
+    flex: 1; min-width: 72px; padding: 8px 8px; font-size: 0.78rem;
+    background: #44403c; color: var(--text); border: 2px solid transparent;
+  }
+  .mini-btn.active { border-color: #facc15; background: rgba(234,179,8,0.22); color: #fef08a; }
+  .mini-btn.accent { background: var(--accent); color: #1c1917; }
+  .mini-btn.danger { background: #7f1d1d; color: #fecaca; }
+
+  .card-grid { display: grid; grid-template-columns: 1fr; gap: 7px; }
+  .god-card {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .god-card.owned { opacity: 0.55; }
+  .vr-tag {
+    background: #7f1d1d; color: #fecaca; padding: 2px 7px; border-radius: 999px;
+    font-size: 0.7rem; font-weight: 800;
+  }
+
+  .log-list { display: flex; flex-direction: column; gap: 5px; font-size: 0.76rem; }
+  .log-item { padding: 5px 8px; background: rgba(28,25,23,0.6); border-radius: 6px; line-height: 1.4; }
+  .log-round { color: #facc15; font-weight: 800; background: rgba(234,179,8,0.12); }
+
+  /* TUTORIAL BANNER */
+  #tutorial-banner {
+    display: none; position: absolute; left: 10px; right: 10px; top: 10px; z-index: 30;
+    background: rgba(28, 25, 23, 0.96); border: 2px solid #facc15; border-radius: 14px;
+    padding: 12px 14px; box-shadow: 0 12px 28px rgba(0,0,0,0.65); max-width: 500px;
+  }
+  #tutorial-banner.show { display: block; }
+  .tut-step-tag { font-size: 0.72rem; font-weight: 800; color: #facc15; margin-bottom: 4px; }
+  .tut-text { font-size: 0.84rem; line-height: 1.48; color: #f5f5f4; }
+  .tut-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  .tut-btn { padding: 7px 12px; font-size: 0.8rem; background: var(--accent); color: #1c1917; }
+  .tut-btn.ghost { background: var(--panel2); color: var(--muted); }
+
+  /* MODAL */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.74);
+    z-index: 50; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 500px; max-height: 85vh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+  }
+  .modal-box h2 { margin: 0 0 12px; color: #facc15; font-size: 1.2rem; }
+  .modal-box h3 { margin: 14px 0 6px; color: #93c5fd; font-size: 0.94rem; }
+  .modal-box p, .modal-box li { font-size: 0.84rem; line-height: 1.55; color: #d6d3d1; }
+  .modal-box ul { padding-left: 18px; margin: 4px 0; }
+
+  .tile-legal { cursor: pointer; animation: pulseTile 1s infinite ease-in-out; }
+  @keyframes pulseTile {
+    0%, 100% { stroke-opacity: 1; }
+    50% { stroke-opacity: 0.35; }
+  }
+
+  #toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: rgba(28,25,23,0.96); color: #fef08a; border: 1px solid #eab308;
+    padding: 9px 16px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+    z-index: 60; opacity: 0; pointer-events: none; transition: opacity 0.22s;
+    max-width: 90%; text-align: center;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ==================== LOBBY SCREEN ==================== -->
+<div id="lobby-screen" class="screen active">
+  <div class="lobby-card">
+    <h1 class="logo-title">🏛️ 위대한 짐바브웨</h1>
+    <p class="logo-sub">The Great Zimbabwe · Splotter Spellen 한글 오프라인 AI판</p>
+
+    <div class="section-label">플레이어 인원 (2~5인 공식 룰)</div>
+    <div class="count-row">
+      <button class="count-btn" data-count="2" onclick="setPlayerCount(2)">2인플</button>
+      <button class="count-btn selected" data-count="3" onclick="setPlayerCount(3)">3인플</button>
+      <button class="count-btn" data-count="4" onclick="setPlayerCount(4)">4인플</button>
+      <button class="count-btn" data-count="5" onclick="setPlayerCount(5)">5인플</button>
+    </div>
+    <div id="rule-summary-pill" class="rule-pill"></div>
+
+    <div class="section-label">좌석 및 AI 난이도 설정</div>
+    <div id="seat-list" class="seat-list"></div>
+
+    <button class="primary-btn" onclick="startNewGame(false)">🚀 새 게임 시작</button>
+    <div class="btn-row-2">
+      <button class="secondary-btn" onclick="startTutorial()">🎓 인터랙티브 튜토리얼</button>
+      <button id="resume-btn" class="secondary-btn" onclick="resumeSavedGame()" disabled>📂 이어하기</button>
+    </div>
+    <button class="secondary-btn" onclick="openModal('rules-modal')">📖 한글 규칙서 보기</button>
+  </div>
+</div>
+
+<!-- ==================== GAME SCREEN ==================== -->
+<div id="game-screen" class="screen">
+  <div class="top-bar">
+    <div class="top-left">
+      <span class="badge" id="hdr-round">R1</span>
+      <span class="badge phase-badge" id="hdr-phase">턴 순서 경매</span>
+      <span class="badge" id="hdr-pot">🐄 경매 팟: 0</span>
+    </div>
+    <div style="display:flex; gap:5px;">
+      <button class="icon-btn" onclick="openModal('rules-modal')">규칙</button>
+      <button class="icon-btn" onclick="confirmToLobby()">로비</button>
+    </div>
+  </div>
+
+  <div class="player-strip" id="player-strip"></div>
+
+  <div class="workspace">
+    <div class="board-wrap" id="board-wrap">
+      <div id="tutorial-banner">
+        <div class="tut-step-tag" id="tut-step-tag">튜토리얼 1/6</div>
+        <div class="tut-text" id="tut-text"></div>
+        <div class="tut-actions">
+          <button class="tut-btn ghost" onclick="exitTutorial()">종료</button>
+          <button class="tut-btn" id="tut-next-btn" onclick="advanceTutorialManual()">다음 →</button>
+        </div>
+      </div>
+
+      <svg id="board-svg" viewBox="0 0 600 600">
+        <g id="viewport">
+          <g id="layer-grid"></g>
+          <g id="layer-entities"></g>
+          <g id="layer-highlights"></g>
+        </g>
+      </svg>
+
+      <div class="zoom-controls">
+        <button class="zoom-btn" onclick="zoomBoard(1.2)" title="확대">+</button>
+        <button class="zoom-btn" onclick="zoomBoard(0.83)" title="축소">−</button>
+        <button class="zoom-btn" onclick="resetZoom()" title="초기화" style="font-size:0.8rem;">⟳</button>
+      </div>
+    </div>
+
+    <div class="action-panel">
+      <div class="prompt-bar">
+        <div id="prompt-title">준비 중...</div>
+        <div class="prompt-sub" id="prompt-sub"></div>
+      </div>
+      <div class="panel-tabs">
+        <button class="tab-btn active" id="tab-action" onclick="switchTab('action')">행동</button>
+        <button class="tab-btn" id="tab-gods" onclick="switchTab('gods')">신 / 기술자</button>
+        <button class="tab-btn" id="tab-log" onclick="switchTab('log')">로그</button>
+      </div>
+      <div class="panel-body" id="panel-action"></div>
+      <div class="panel-body" id="panel-gods" style="display:none;"></div>
+      <div class="panel-body" id="panel-log" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== RULES MODAL ==================== -->
+<div id="rules-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal('rules-modal')">
+  <div class="modal-box">
+    <h2>📖 위대한 짐바브웨 핵심 규칙서</h2>
+    <p>자신의 <strong>승점(VP)</strong>이 자신의 <strong>승리 목표치(VR)</strong> 이상에 먼저 도달하면 승리합니다!</p>
+
+    <h3>1. 승리 목표치(VR)와 신 / 기술자</h3>
+    <ul>
+      <li>모든 플레이어는 <strong>VR 20</strong>에서 시작합니다.</li>
+      <li>강력한 능력을 주는 <strong>신(God, 1인 1신)</strong>이나 <strong>기술자(Specialist)</strong>를 선택하면 내 VR이 영구적으로 올라갑니다. (예: VR +4 신을 고르면 24점이 되어야 승리!)</li>
+    </ul>
+
+    <h3>2. 라운드 진행</h3>
+    <ul>
+      <li><strong>① 수입 & 턴 순서 경매:</strong> 매 라운드 기본 소(🐄) 3마리 + 신/기술자 보너스를 받습니다. 소를 입찰해 이번 라운드 턴 순서를 정합니다(높게 입찰할수록 선).</li>
+      <li><strong>② 행동 페이즈 (자유 행동):</strong> 내 턴에 아래 행동들을 원하는 만큼 수행하고 턴을 넘깁니다.
+        <ul>
+          <li><strong>장인(Craftsman) 배치:</strong> 자원(🏺점토, 🐘상아, 🪵나무, 💎다이아) 인접 빈 땅에 장인을 세우고 가격(1~3소)을 정합니다.</li>
+          <li><strong>기념비(Monument) 건설/증축:</strong>
+            <ul>
+              <li>1단계(+1점): 의례품 1종 필요</li>
+              <li>2단계(+2점): 서로 다른 의례품 2종 필요</li>
+              <li>3단계(+3점): 3종 / 4단계(+4점): 4종 / 5단계(+5점): 5개</li>
+            </ul>
+          </li>
+          <li><strong>자동 물류 & 비용 계산:</strong> 기념비에서 사거리(기본 3칸, 물 건너기 가능) 내의 장인에게서 최소 비용으로 의례품을 자동 구매합니다. <strong>내 장인은 무료</strong>이며, 남의 장인을 쓰면 그 주인에게 소가 지불됩니다!</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>3. 승리 조건</h3>
+    <p>라운드 종료 시 <strong>VP ≥ VR</strong>인 플레이어가 있으면 게임이 종료됩니다. 여러 명이면 <strong>(VP − VR) 초과분</strong>이 가장 큰 사람이 승리합니다.</p>
+    <button class="primary-btn" onclick="closeModal('rules-modal')">닫기</button>
+  </div>
+</div>
+
+<!-- ==================== GAME OVER MODAL ==================== -->
+<div id="gameover-modal" class="modal-backdrop">
+  <div class="modal-box">
+    <h2>🏆 게임 종료 — 위대한 짐바브웨의 지배자</h2>
+    <p id="gameover-reason" style="color:#fde047; font-weight:700;"></p>
+    <div id="gameover-standings" style="margin: 12px 0;"></div>
+    <button class="primary-btn" onclick="closeModal('gameover-modal'); showScreen('lobby-screen');">로비로 돌아가기</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ==========================================================================
+   1. CONSTANTS, GODS, SPECIALISTS & RESOURCES
+   ========================================================================== */
+const SAVE_KEY = 'tgz_kr_offline_save_v1';
+
+const PLAYER_COLORS = [
+  { name: '빨강', hex: '#ef4444' },
+  { name: '파랑', hex: '#3b82f6' },
+  { name: '초록', hex: '#10b981' },
+  { name: '노랑', hex: '#eab308' },
+  { name: '보라', hex: '#a855f7' },
+];
+
+const RESOURCES = {
+  clay:    { name: '점토',    good: '도자기', icon: '🏺', color: '#ea580c' },
+  ivory:   { name: '상아',    good: '조각상', icon: '🐘', color: '#e2e8f0' },
+  wood:    { name: '나무',    good: '가구',   icon: '🪵', color: '#84cc16' },
+  diamond: { name: '다이아',  good: '보석',   icon: '💎', color: '#38bdf8' },
+};
+const RES_KEYS = Object.keys(RESOURCES);
+
+const GODS = [
+  { id: 'eshu',    name: '에슈 (Eshu)',      vr: 4, desc: '모든 장인 사거리 +1 (기본 3 → 4칸)' },
+  { id: 'shika',   name: '시카 (Shika)',     vr: 3, desc: '매 라운드 소(🐄) 수입 +2' },
+  { id: 'obatala', name: '오바탈라 (Obatala)', vr: 5, desc: '턴 순서 경매 시 입찰가 2배 인정 (실제 지불 1배)' },
+  { id: 'anansi',  name: '아난시 (Anansi)',  vr: 4, desc: '내 장인 가격을 최대 4소까지 설정 가능' },
+  { id: 'qibla',   name: '키블라 (Qibla)',   vr: 3, desc: '기념비 증축 시 필요한 의례품 1종 할인 (최소 1종)' },
+  { id: 'jinn',    name: '진 (Jinn)',        vr: 2, desc: '장인 배치 시 즉시 소(🐄) +1 보너스' },
+];
+
+const SPECIALISTS = [
+  { id: 'rainmaker', name: '비 예언자', vr: 3, desc: '매 라운드 소(🐄) 수입 +1' },
+  { id: 'herd',      name: '수공예가',  vr: 2, desc: '장인 사거리 +1' },
+  { id: 'trader',    name: '상인',      vr: 4, desc: '타인 장인 이용 시 1소 할인 (최소 1소)' },
+  { id: 'builder',   name: '건축가',    vr: 3, desc: '기념비 증축 시 즉시 보너스 +1 VP (매 라운드 1회)' },
+];
+
+/* ==========================================================================
+   2. LOBBY STATE
+   ========================================================================== */
+let lobbyCount = 3;
+let lobbySeats = [
+  { type: 'human', diff: 'medium' },
+  { type: 'ai', diff: 'medium' },
+  { type: 'ai', diff: 'hard' },
+  { type: 'ai', diff: 'medium' },
+  { type: 'ai', diff: 'easy' },
+];
+
+function initLobby() {
+  setPlayerCount(lobbyCount);
+  document.getElementById('resume-btn').disabled = !localStorage.getItem(SAVE_KEY);
+}
+
+function setPlayerCount(n) {
+  lobbyCount = n;
+  document.querySelectorAll('.count-btn').forEach(b => {
+    b.classList.toggle('selected', Number(b.dataset.count) === n);
+  });
+  const gridSize = n <= 3 ? 9 : 10;
+  document.getElementById('rule-summary-pill').innerHTML =
+    `<strong>${n}인플 공식 룰:</strong> ${gridSize}×${gridSize} 지도 · 기본 승리 목표치(VR) <strong>20</strong> · 신 6종 & 기술자 4종 · 자동 최소비용 물류 계산`;
+  renderSeatList();
+}
+
+function renderSeatList() {
+  const container = document.getElementById('seat-list');
+  container.innerHTML = '';
+  for (let i = 0; i < lobbyCount; i++) {
+    const s = lobbySeats[i];
+    const col = PLAYER_COLORS[i];
+    const row = document.createElement('div');
+    row.className = 'seat-row';
+    row.innerHTML = `
+      <span class="seat-dot" style="background:${col.hex}"></span>
+      <span class="seat-name">${i === 0 ? '플레이어 1 (나)' : '플레이어 ' + (i + 1)} (${col.name})</span>
+      <select class="seat-select" onchange="updateSeat(${i}, this.value)">
+        <option value="human" ${s.type==='human'?'selected':''}>👤 사람</option>
+        <option value="ai:easy" ${s.type==='ai'&&s.diff==='easy'?'selected':''}>🤖 AI (하·입문)</option>
+        <option value="ai:medium" ${s.type==='ai'&&s.diff==='medium'?'selected':''}>🤖 AI (중·일반)</option>
+        <option value="ai:hard" ${s.type==='ai'&&s.diff==='hard'?'selected':''}>🧠 AI (상·고수)</option>
+      </select>
+    `;
+    container.appendChild(row);
+  }
+}
+
+function updateSeat(idx, val) {
+  if (val === 'human') lobbySeats[idx] = { type: 'human', diff: 'medium' };
+  else lobbySeats[idx] = { type: 'ai', diff: val.split(':')[1] };
+}
+
+/* ==========================================================================
+   3. GAME STATE & MAP GENERATOR
+   ========================================================================== */
+let G = null;
+let aiTimer = null;
+let activeTab = 'action';
+let actionMode = 'monument'; // 'monument' | 'craftsman'
+let craftsmanPrice = 2;
+let bidAmount = 0;
+
+let tutorialMode = false;
+let tutorialStep = 0;
+const TUTORIAL_STEPS = [
+  {
+    title: '튜토리얼 1/6 · 승리 목표치(VR)',
+    text: '위대한 짐바브웨의 목표는 내 <strong>승점(VP)</strong>을 <strong>승리 목표치(VR, 기본 20)</strong> 이상으로 올리는 것입니다. 먼저 <strong>턴 순서 경매</strong>에서 소(🐄)를 입찰해 이번 라운드 순서를 정해보세요!',
+    requireManual: false,
+  },
+  {
+    title: '튜토리얼 2/6 · 장인(Craftsman) 배치',
+    text: '행동 페이즈입니다! <strong>[장인 배치]</strong>를 누르고 자원(🏺🐘🪵💎) 옆의 빛나는 빈 땅을 터치해 장인을 세워보세요. 내 장인은 내가 무료로 쓸 수 있고, 남이 쓰면 나에게 소(🐄)를 줍니다!',
+    requireManual: true,
+  },
+  {
+    title: '튜토리얼 3/6 · 기념비 건설과 자동 물류',
+    text: '이제 <strong>[기념비 건설/증축]</strong>을 눌러 빛나는 땅을 터치하세요. 사거리(기본 3칸) 안에 있는 장인들로부터 <strong>최소 비용</strong>으로 의례품을 자동 구매해 기념비를 올리고 승점을 얻습니다!',
+    requireManual: true,
+  },
+  {
+    title: '튜토리얼 4/6 · 신(God)과 기술자',
+    text: '오른쪽/하단의 <strong>[신 / 기술자]</strong> 탭을 열어보세요. 강력한 능력을 얻는 대신 내 <strong>VR(승리 목표치)</strong>이 올라갑니다. 언제, 어떤 신을 고를지가 이 게임의 핵심 묘미입니다!',
+    requireManual: true,
+  },
+  {
+    title: '튜토리얼 5/6 · 고단계 기념비와 경제',
+    text: '기념비는 1단계(+1점) → 2단계(+2점) → 3단계(+3점) → 4단계(+4점)로 갈수록 점수가 폭발적으로 커지지만, 그만큼 <strong>서로 다른 의례품</strong>이 필요합니다.',
+    requireManual: true,
+  },
+  {
+    title: '튜토리얼 6/6 · 튜토리얼 완료!',
+    text: '이제 모든 핵심 규칙을 마스터하셨습니다! 이 3인플 연습 게임을 끝까지 즐겨보시거나 [로비]에서 2~5인플과 원하는 AI 난이도로 실전을 시작해 보세요.',
+    requireManual: true,
+  },
+];
+
+function generateMap(size) {
+  const tiles = [];
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      tiles.push({
+        r, c, id: r * size + c,
+        terrain: 'land', // 'land' | 'water'
+        resource: null,  // 'clay' | 'ivory' | 'wood' | 'diamond'
+        craftsman: null, // { ownerId, resType, price, usedThisRound }
+        monument: null,  // { ownerId, level }
+      });
+    }
+  }
+  // Place a small central river/lake (6~8 water tiles)
+  const mid = Math.floor(size / 2);
+  const waterCoords = [
+    [mid, mid], [mid, mid - 1], [mid - 1, mid],
+    [mid + 1, mid], [mid, mid + 1], [mid - 1, mid - 1]
+  ];
+  waterCoords.forEach(([r, c]) => {
+    if (r >= 0 && r < size && c >= 0 && c < size && Math.random() < 0.78) {
+      tiles[r * size + c].terrain = 'water';
+    }
+  });
+
+  // Distribute resources evenly across the map (4 of each type = 16 resources)
+  const landTiles = tiles.filter(t => t.terrain === 'land');
+  for (let i = landTiles.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [landTiles[i], landTiles[j]] = [landTiles[j], landTiles[i]];
+  }
+  const perRes = size >= 10 ? 5 : 4;
+  let idx = 0;
+  RES_KEYS.forEach(rk => {
+    for (let k = 0; k < perRes && idx < landTiles.length; k++) {
+      landTiles[idx++].resource = rk;
+    }
+  });
+
+  return tiles;
+}
+
+function createGameState(playerCount, seatConfigs, isTutorial = false) {
+  const size = playerCount <= 3 ? 9 : 10;
+  const players = [];
+  for (let i = 0; i < playerCount; i++) {
+    const cfg = seatConfigs[i];
+    players.push({
+      id: i,
+      name: cfg.type === 'human' ? (i === 0 ? '나' : `플레이어 ${i + 1}`) : `AI ${i + 1} (${diffLabel(cfg.diff)})`,
+      color: PLAYER_COLORS[i].hex,
+      isAI: cfg.type === 'ai',
+      diff: cfg.diff || 'medium',
+      vp: 0,
+      vr: 20,
+      cattle: 4,
+      god: null,
+      specialists: [],
+      bid: null,
+      builderUsedThisRound: false,
+    });
+  }
+
+  return {
+    playerCount,
+    size,
+    isTutorial,
+    round: 1,
+    phase: 'BIDDING', // BIDDING | ACTION | GAME_OVER
+    turnOrder: players.map(p => p.id),
+    turnIdx: 0,
+    pot: 0,
+    tiles: generateMap(size),
+    players,
+    takenGods: [],
+    takenSpecs: [],
+    logs: [],
+    gameOverReason: '',
+  };
+}
+
+function diffLabel(d) { return d === 'easy' ? '하' : d === 'hard' ? '상' : '중'; }
+function getTile(r, c) {
+  if (r < 0 || r >= G.size || c < 0 || c >= G.size) return null;
+  return G.tiles[r * G.size + c];
+}
+function getNeighbors(r, c) {
+  return [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].map(([nr,nc]) => getTile(nr,nc)).filter(Boolean);
+}
+function getPlayerRange(p) {
+  let rng = 3;
+  if (p.god === 'eshu') rng += 1;
+  if (p.specialists.includes('herd')) rng += 1;
+  return rng;
+}
+
+// Shortest distance (BFS) where crossing water costs 0 extra step per contiguous water body (simplified TGZ water rule)
+function getDistanceMap(startR, startC) {
+  const dist = new Int16Array(G.size * G.size).fill(99);
+  const startId = startR * G.size + startC;
+  dist[startId] = 0;
+  const q = [[startR, startC, 0]];
+  let head = 0;
+  while (head < q.length) {
+    const [r, c, d] = q[head++];
+    if (d > 6) continue;
+    for (const nb of getNeighbors(r, c)) {
+      const step = (getTile(r, c).terrain === 'water' && nb.terrain === 'water') ? 0 : 1;
+      const nd = d + step;
+      if (nd < dist[nb.id]) {
+        dist[nb.id] = nd;
+        q.push([nb.r, nb.c, nd]);
+      }
+    }
+  }
+  return dist;
+}
+
+// Find minimum cattle cost to supply `neededCount` distinct ritual goods to (r, c) for player `p`
+function solveSupplyForMonument(p, r, c, nextLevel) {
+  let needed = nextLevel;
+  if (p.god === 'qibla' && needed > 1) needed -= 1;
+
+  const dist = getDistanceMap(r, c);
+  const maxRange = getPlayerRange(p);
+
+  // Collect available craftsmen within range
+  const byType = {};
+  RES_KEYS.forEach(k => { byType[k] = []; });
+
+  G.tiles.forEach(t => {
+    if (!t.craftsman || t.craftsman.usedThisRound) return;
+    if (dist[t.id] <= maxRange) {
+      let cost = t.craftsman.ownerId === p.id ? 0 : t.craftsman.price;
+      if (cost > 1 && t.craftsman.ownerId !== p.id && p.specialists.includes('trader')) {
+        cost -= 1;
+      }
+      byType[t.craftsman.resType].push({ tile: t, cost });
+    }
+  });
+
+  // For each resource type, sort by cheapest cost
+  const cheapestPerType = [];
+  RES_KEYS.forEach(k => {
+    if (byType[k].length > 0) {
+      byType[k].sort((a, b) => a.cost - b.cost);
+      cheapestPerType.push(byType[k][0]);
+    }
+  });
+
+  // For level 1~4, need `needed` distinct types. For level 5, need 4 distinct + 1 extra cheapest.
+  if (needed <= 4) {
+    if (cheapestPerType.length < needed) return null;
+    cheapestPerType.sort((a, b) => a.cost - b.cost);
+    const chosen = cheapestPerType.slice(0, needed);
+    const totalCost = chosen.reduce((s, x) => s + x.cost, 0);
+    return { chosen, totalCost };
+  } else {
+    if (cheapestPerType.length < 4) return null;
+    const chosen = [...cheapestPerType];
+    const usedIds = new Set(chosen.map(x => x.tile.id));
+    const extras = [];
+    RES_KEYS.forEach(k => byType[k].forEach(item => { if (!usedIds.has(item.tile.id)) extras.push(item); }));
+    if (extras.length === 0) return null;
+    extras.sort((a, b) => a.cost - b.cost);
+    chosen.push(extras[0]);
+    const totalCost = chosen.reduce((s, x) => s + x.cost, 0);
+    return { chosen, totalCost };
+  }
+}
+
+function getLegalCraftsmanTiles() {
+  return G.tiles.filter(t => {
+    if (t.terrain !== 'land' || t.resource || t.craftsman || t.monument) return false;
+    return getNeighbors(t.r, t.c).some(nb => nb.resource);
+  });
+}
+
+function getLegalMonumentTiles(p) {
+  const res = [];
+  G.tiles.forEach(t => {
+    if (t.terrain !== 'land' || t.resource || t.craftsman) return;
+    if (t.monument && t.monument.ownerId !== p.id) return;
+    const nextLevel = t.monument ? t.monument.level + 1 : 1;
+    if (nextLevel > 5) return;
+    const plan = solveSupplyForMonument(p, t.r, t.c, nextLevel);
+    if (plan && plan.totalCost <= p.cattle) {
+      res.push({ tile: t, nextLevel, plan });
+    }
+  });
+  return res;
+}
+
+function addLog(msg, isRound = false) {
+  G.logs.unshift({ msg, isRound });
+  if (G.logs.length > 120) G.logs.pop();
+}
+
+function saveGame() {
+  if (!G || G.phase === 'GAME_OVER') return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) {}
+}
+
+function startNewGame(isTut = false) {
+  clearTimeout(aiTimer);
+  tutorialMode = isTut;
+  tutorialStep = 0;
+  const count = isTut ? 3 : lobbyCount;
+  const seats = isTut
+    ? [{ type: 'human', diff: 'medium' }, { type: 'ai', diff: 'easy' }, { type: 'ai', diff: 'medium' }]
+    : lobbySeats.slice(0, count);
+
+  G = createGameState(count, seats, isTut);
+  bidAmount = 0;
+  actionMode = 'monument';
+  addLog(`🏛️ 위대한 짐바브웨 ${count}인플 시작! (기본 목표 VR 20)`, true);
+  showScreen('game-screen');
+  resetZoom();
+  updateTutorialUI();
+  renderAll();
+  saveGame();
+  scheduleAIIfNeeded();
+}
+
+function startTutorial() { startNewGame(true); }
+
+function resumeSavedGame() {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) return;
+  try {
+    G = JSON.parse(raw);
+    tutorialMode = !!G.isTutorial;
+    showScreen('game-screen');
+    resetZoom();
+    renderAll();
+    scheduleAIIfNeeded();
+  } catch (e) {
+    showToast('저장된 게임을 불러오지 못했습니다.');
+  }
+}
+
+/* ==========================================================================
+   4. PHASE FLOW: BIDDING -> ACTION -> ROUND END
+   ========================================================================== */
+function submitBid(amount) {
+  if (G.phase !== 'BIDDING') return;
+  const pid = G.turnOrder[G.turnIdx];
+  const p = G.players[pid];
+  const actual = Math.max(0, Math.min(p.cattle, amount));
+  p.cattle -= actual;
+  p.bid = actual;
+  G.pot += actual;
+  const eff = p.god === 'obatala' ? actual * 2 : actual;
+  addLog(`🐄 ${p.name}: 턴 순서 경매에 ${actual}소 입찰${p.god==='obatala' ? ` (오바탈라 효과 → ${eff} 인정)` : ''}`);
+
+  G.turnIdx++;
+  if (G.turnIdx >= G.playerCount) {
+    resolveBidding();
+  }
+  afterStateChange();
+}
+
+function resolveBidding() {
+  // Sort by effective bid descending, tie-break by previous turn order
+  const prevIdx = {};
+  G.turnOrder.forEach((id, i) => { prevIdx[id] = i; });
+
+  G.turnOrder.sort((a, b) => {
+    const pa = G.players[a], pb = G.players[b];
+    const ea = pa.god === 'obatala' ? pa.bid * 2 : pa.bid;
+    const eb = pb.god === 'obatala' ? pb.bid * 2 : pb.bid;
+    if (eb !== ea) return eb - ea;
+    return prevIdx[a] - prevIdx[b];
+  });
+
+  // Distribute pot back evenly as economic stimulus (official simplified redistribution)
+  const share = Math.floor(G.pot / G.playerCount);
+  if (share > 0) {
+    G.players.forEach(p => { p.cattle += share; });
+  }
+  G.pot = 0;
+  G.phase = 'ACTION';
+  G.turnIdx = 0;
+  const orderNames = G.turnOrder.map(id => G.players[id].name).join(' → ');
+  addLog(`📋 라운드 ${G.round} 턴 순서 확정: ${orderNames}`, true);
+  if (tutorialMode && tutorialStep === 0) { tutorialStep = 1; updateTutorialUI(); }
+}
+
+function endActionTurn() {
+  if (G.phase !== 'ACTION') return;
+  const p = G.players[G.turnOrder[G.turnIdx]];
+  addLog(`✅ ${p.name}: 턴 종료`);
+  G.turnIdx++;
+  if (G.turnIdx >= G.playerCount) {
+    finishRound();
+  }
+  afterStateChange();
+}
+
+function finishRound() {
+  // Check Victory Condition (VP >= VR)
+  const winners = G.players.filter(p => p.vp >= p.vr);
+  if (winners.length > 0) {
+    winners.sort((a, b) => (b.vp - b.vr) - (a.vp - a.vr) || b.cattle - a.cattle);
+    endGame(`${winners[0].name}님이 승리 목표치(VR ${winners[0].vr})를 달성했습니다!`);
+    return;
+  }
+
+  // Next Round Income & Reset
+  G.round++;
+  G.tiles.forEach(t => { if (t.craftsman) t.craftsman.usedThisRound = false; });
+  G.players.forEach(p => {
+    let inc = 3;
+    if (p.god === 'shika') inc += 2;
+    if (p.specialists.includes('rainmaker')) inc += 1;
+    p.cattle += inc;
+    p.bid = null;
+    p.builderUsedThisRound = false;
+  });
+
+  G.phase = 'BIDDING';
+  G.turnIdx = 0;
+  bidAmount = 0;
+  addLog(`═══ 라운드 ${G.round} 시작 · 모든 플레이어 소(🐄) 수입 획득 ═══`, true);
+}
+
+function endGame(reason) {
+  G.phase = 'GAME_OVER';
+  G.gameOverReason = reason;
+  addLog(`🏆 ${reason}`, true);
+  localStorage.removeItem(SAVE_KEY);
+  renderAll();
+
+  const sorted = [...G.players].sort((a, b) => (b.vp - b.vr) - (a.vp - a.vr) || b.vp - a.vp);
+  document.getElementById('gameover-reason').textContent = reason;
+  document.getElementById('gameover-standings').innerHTML = sorted.map((p, idx) => {
+    const diff = p.vp - p.vr;
+    return `
+      <div class="seat-row" style="margin-bottom:8px; border:1px solid ${idx===0?'#facc15':'#44403c'}">
+        <span style="font-size:1.1rem; font-weight:900; width:26px;">${idx===0?'🥇':idx===1?'🥈':idx===2?'🥉':(idx+1)+'위'}</span>
+        <span class="seat-dot" style="background:${p.color}"></span>
+        <span class="seat-name">${p.name}</span>
+        <span style="font-size:0.84rem; text-align:right;">
+          <strong style="color:#facc15; font-size:0.96rem;">VP ${p.vp} / VR ${p.vr}</strong>
+          <div style="font-size:0.72rem; color:#a8a29e;">초과 ${diff >= 0 ? '+'+diff : diff} · 남은 소 ${p.cattle}</div>
+        </span>
+      </div>
+    `;
+  }).join('');
+  openModal('gameover-modal');
+}
+
+/* ==========================================================================
+   5. PLAYER ACTIONS (BOARD + GODS/SPECIALISTS)
+   ========================================================================== */
+function handleTileClick(tileId) {
+  if (!G || G.phase !== 'ACTION') return;
+  const p = G.players[G.turnOrder[G.turnIdx]];
+  if (p.isAI) return;
+  const t = G.tiles[tileId];
+
+  if (actionMode === 'craftsman') {
+    const adjRes = getNeighbors(t.r, t.c).find(nb => nb.resource);
+    if (t.terrain !== 'land' || t.resource || t.craftsman || t.monument || !adjRes) {
+      showToast('자원(🏺🐘🪵💎)에 인접한 빈 땅에만 장인을 배치할 수 있습니다.');
+      return;
+    }
+    const maxP = p.god === 'anansi' ? 4 : 3;
+    const price = Math.min(maxP, Math.max(1, craftsmanPrice));
+    t.craftsman = { ownerId: p.id, resType: adjRes.resource, price, usedThisRound: false };
+    if (p.god === 'jinn') p.cattle += 1;
+    addLog(`🛠️ ${p.name}: ${RESOURCES[adjRes.resource].icon}${RESOURCES[adjRes.resource].good} 장인 배치 (가격 ${price}소)`);
+    afterStateChange();
+    return;
+  }
+
+  if (actionMode === 'monument') {
+    const legal = getLegalMonumentTiles(p);
+    const match = legal.find(x => x.tile.id === tileId);
+    if (!match) {
+      showToast('이 위치에는 사거리 내 의례품이 부족하거나 소가 모자랍니다.');
+      return;
+    }
+    applyMonumentBuild(p, match);
+    afterStateChange();
+  }
+}
+
+function applyMonumentBuild(p, match) {
+  const { tile, nextLevel, plan } = match;
+  // Pay cattle to craftsman owners
+  plan.chosen.forEach(item => {
+    item.tile.craftsman.usedThisRound = true;
+    if (item.cost > 0) {
+      p.cattle -= item.cost;
+      G.players[item.tile.craftsman.ownerId].cattle += item.cost;
+    }
+  });
+  tile.monument = { ownerId: p.id, level: nextLevel };
+  let vpGain = nextLevel;
+  if (p.specialists.includes('builder') && !p.builderUsedThisRound) {
+    vpGain += 1;
+    p.builderUsedThisRound = true;
+  }
+  p.vp += vpGain;
+  addLog(`🏛️ ${p.name}: 기념비 ${nextLevel}단계 건설! (+${vpGain} VP, 비용 ${plan.totalCost}소)`);
+}
+
+function chooseGod(godId) {
+  if (!G || G.phase !== 'ACTION') return;
+  const p = G.players[G.turnOrder[G.turnIdx]];
+  if (p.isAI || p.god || G.takenGods.includes(godId)) return;
+  const god = GODS.find(g => g.id === godId);
+  p.god = godId;
+  p.vr += god.vr;
+  G.takenGods.push(godId);
+  addLog(`✨ ${p.name}: 신 [${god.name}] 선택! (VR +${god.vr} → 목표 ${p.vr})`);
+  afterStateChange();
+}
+
+function chooseSpecialist(specId) {
+  if (!G || G.phase !== 'ACTION') return;
+  const p = G.players[G.turnOrder[G.turnIdx]];
+  if (p.isAI || G.takenSpecs.includes(specId)) return;
+  const spec = SPECIALISTS.find(s => s.id === specId);
+  p.specialists.push(specId);
+  p.vr += spec.vr;
+  G.takenSpecs.push(specId);
+  addLog(`🎓 ${p.name}: 기술자 [${spec.name}] 고용! (VR +${spec.vr} → 목표 ${p.vr})`);
+  afterStateChange();
+}
+
+function afterStateChange() {
+  renderAll();
+  saveGame();
+  scheduleAIIfNeeded();
+}
+
+/* ==========================================================================
+   6. 3-TIER AI ENGINE (Easy / Medium / Hard)
+   ========================================================================== */
+function scheduleAIIfNeeded() {
+  clearTimeout(aiTimer);
+  if (!G || G.phase === 'GAME_OVER') return;
+  const p = G.players[G.turnOrder[G.turnIdx]];
+  if (!p || !p.isAI) return;
+  aiTimer = setTimeout(() => runAITurn(), 520);
+}
+
+function randPick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function runAITurn() {
+  if (!G || G.phase === 'GAME_OVER') return;
+  const p = G.players[G.turnOrder[G.turnIdx]];
+  if (!p.isAI) return;
+
+  if (G.phase === 'BIDDING') {
+    let bid = 0;
+    if (p.diff === 'easy') {
+      bid = Math.floor(Math.random() * Math.min(3, p.cattle + 1));
+    } else if (p.diff === 'medium') {
+      bid = p.cattle >= 5 ? 2 : (p.cattle >= 3 ? 1 : 0);
+    } else {
+      // Hard AI bids aggressively when close to winning or needing first pick
+      bid = (p.vp >= p.vr - 5 && p.cattle >= 3) ? Math.min(3, p.cattle) : (p.cattle >= 4 ? 1 : 0);
+    }
+    submitBid(bid);
+    return;
+  }
+
+  if (G.phase === 'ACTION') {
+    // 1. Pick a God in Round 1~2 if none yet
+    if (!p.god && G.round <= 2) {
+      const availGods = GODS.filter(g => !G.takenGods.includes(g.id));
+      if (availGods.length > 0 && (p.diff !== 'easy' || Math.random() < 0.6)) {
+        const pref = p.diff === 'hard'
+          ? (availGods.find(g => g.id === 'qibla' || g.id === 'eshu' || g.id === 'shika') || availGods[0])
+          : randPick(availGods);
+        p.god = pref.id;
+        p.vr += pref.vr;
+        G.takenGods.push(pref.id);
+        addLog(`✨ ${p.name}: 신 [${pref.name}] 선택! (VR → ${p.vr})`);
+      }
+    }
+
+    // 2. Place a Craftsman if player has fewer than 2 craftsmen
+    const myCrafts = G.tiles.filter(t => t.craftsman && t.craftsman.ownerId === p.id).length;
+    const legalCrafts = getLegalCraftsmanTiles();
+    if (legalCrafts.length > 0 && myCrafts < (p.diff === 'hard' ? 3 : 2)) {
+      const pick = randPick(legalCrafts);
+      const adjRes = getNeighbors(pick.r, pick.c).find(nb => nb.resource);
+      const price = p.diff === 'hard' ? (p.god === 'anansi' ? 3 : 2) : (1 + Math.floor(Math.random() * 2));
+      pick.craftsman = { ownerId: p.id, resType: adjRes.resource, price, usedThisRound: false };
+      if (p.god === 'jinn') p.cattle += 1;
+      addLog(`🛠️ ${p.name}: ${RESOURCES[adjRes.resource].icon}${RESOURCES[adjRes.resource].good} 장인 배치 (가격 ${price}소)`);
+    }
+
+    // 3. Build / Upgrade Monument(s) with best VP-per-cattle ratio
+    const maxBuilds = p.diff === 'hard' ? 2 : 1;
+    for (let b = 0; b < maxBuilds; b++) {
+      const legalMons = getLegalMonumentTiles(p);
+      if (legalMons.length === 0) break;
+      legalMons.sort((a, b) => (b.nextLevel * 3 - b.plan.totalCost) - (a.nextLevel * 3 - a.plan.totalCost));
+      const chosen = p.diff === 'easy' ? randPick(legalMons) : legalMons[0];
+      applyMonumentBuild(p, chosen);
+    }
+
+    // 4. End turn
+    endActionTurn();
+  }
+}
+
+/* ==========================================================================
+   7. RENDERING
+   ========================================================================== */
+function renderAll() {
+  if (!G) return;
+  document.getElementById('hdr-round').textContent = `R${G.round}`;
+  document.getElementById('hdr-phase').textContent = G.phase === 'BIDDING' ? '턴 순서 경매' : (G.phase === 'ACTION' ? '행동 페이즈' : '게임 종료');
+  document.getElementById('hdr-pot').textContent = `🐄 경매 팟: ${G.pot}`;
+  renderPlayerStrip();
+  renderBoardSVG();
+  renderActionPanel();
+  renderGodsPanel();
+  renderLog();
+}
+
+function renderPlayerStrip() {
+  const curId = G.phase === 'GAME_OVER' ? -1 : G.turnOrder[G.turnIdx];
+  document.getElementById('player-strip').innerHTML = G.turnOrder.map((id, idx) => {
+    const p = G.players[id];
+    const godObj = p.god ? GODS.find(g => g.id === p.god) : null;
+    return `
+      <div class="p-card ${curId === p.id ? 'active-turn' : ''}">
+        <div class="p-head">
+          <span style="color:#a8a29e; font-size:0.68rem;">${idx+1}.</span>
+          <span class="seat-dot" style="background:${p.color}; width:10px; height:10px;"></span>
+          <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</span>
+        </div>
+        <div class="p-stats">
+          <span>🏆 <strong>${p.vp}</strong>/${p.vr}</span>
+          <span>🐄 ${p.cattle}</span>
+          <span>📏 ${getPlayerRange(p)}</span>
+        </div>
+        <div class="p-god">${godObj ? '✨ ' + godObj.name.split(' ')[0] : '신 미선택'}${p.specialists.length ? ` · 기술자 ${p.specialists.length}` : ''}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderBoardSVG() {
+  const cell = 560 / G.size;
+  const ox = 20, oy = 20;
+  const p = G.players[G.turnOrder[G.turnIdx]];
+  const isHumanAction = G.phase === 'ACTION' && !p.isAI;
+
+  let legalMap = new Map();
+  if (isHumanAction) {
+    if (actionMode === 'craftsman') {
+      getLegalCraftsmanTiles().forEach(t => legalMap.set(t.id, 'craft'));
+    } else if (actionMode === 'monument') {
+      getLegalMonumentTiles(p).forEach(m => legalMap.set(m.tile.id, m));
+    }
+  }
+
+  let gridHtml = '';
+  let entHtml = '';
+  let hiHtml = '';
+
+  G.tiles.forEach(t => {
+    const x = ox + t.c * cell;
+    const y = oy + t.r * cell;
+    const fill = t.terrain === 'water' ? '#1e3a5f' : ((t.r + t.c) % 2 === 0 ? '#2b2623' : '#25211e');
+    const legal = legalMap.get(t.id);
+
+    gridHtml += `<rect x="${x}" y="${y}" width="${cell-2}" height="${cell-2}" rx="6" fill="${fill}" stroke="#3f3a36" stroke-width="1" onclick="handleTileClick(${t.id})" style="cursor:${legal?'pointer':'default'}" />`;
+
+    if (t.terrain === 'water') {
+      entHtml += `<text x="${x + cell/2 - 1}" y="${y + cell/2 + 5}" text-anchor="middle" font-size="${cell*0.42}" opacity="0.7" pointer-events="none">🌊</text>`;
+    }
+    if (t.resource) {
+      const rm = RESOURCES[t.resource];
+      entHtml += `<text x="${x + cell/2 - 1}" y="${y + cell/2 + 7}" text-anchor="middle" font-size="${cell*0.48}" pointer-events="none">${rm.icon}</text>`;
+    }
+    if (t.craftsman) {
+      const owner = G.players[t.craftsman.ownerId];
+      const rm = RESOURCES[t.craftsman.resType];
+      entHtml += `
+        <g pointer-events="none">
+          <rect x="${x+4}" y="${y+4}" width="${cell-10}" height="${cell-10}" rx="8" fill="${owner.color}" fill-opacity="${t.craftsman.usedThisRound ? 0.25 : 0.78}" stroke="#fff" stroke-width="1.5" />
+          <text x="${x + cell/2 - 1}" y="${y + cell/2 + 2}" text-anchor="middle" font-size="${cell*0.34}">${rm.icon}</text>
+          <text x="${x + cell/2 - 1}" y="${y + cell - 9}" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">${t.craftsman.price}🐄</text>
+        </g>
+      `;
+    }
+    if (t.monument) {
+      const owner = G.players[t.monument.ownerId];
+      entHtml += `
+        <g pointer-events="none">
+          <circle cx="${x + cell/2 - 1}" cy="${y + cell/2 - 1}" r="${cell*0.36}" fill="${owner.color}" stroke="#fde047" stroke-width="2" />
+          <text x="${x + cell/2 - 1}" y="${y + cell/2 + 5}" text-anchor="middle" font-size="${cell*0.34}" font-weight="900" fill="#fff">🏛️${t.monument.level}</text>
+        </g>
+      `;
+    }
+    if (legal) {
+      hiHtml += `<rect class="tile-legal" x="${x+1}" y="${y+1}" width="${cell-4}" height="${cell-4}" rx="6" fill="rgba(250,204,21,0.14)" stroke="#facc15" stroke-width="2.5" onclick="handleTileClick(${t.id})" />`;
+      if (legal !== 'craft') {
+        hiHtml += `<text x="${x + cell/2 - 1}" y="${y + 13}" text-anchor="middle" font-size="10" font-weight="900" fill="#fef08a" pointer-events="none">${legal.plan.totalCost}🐄</text>`;
+      }
+    }
+  });
+
+  document.getElementById('layer-grid').innerHTML = gridHtml;
+  document.getElementById('layer-entities').innerHTML = entHtml;
+  document.getElementById('layer-highlights').innerHTML = hiHtml;
+}
+
+function renderActionPanel() {
+  const titleEl = document.getElementById('prompt-title');
+  const subEl = document.getElementById('prompt-sub');
+  const body = document.getElementById('panel-action');
+
+  if (G.phase === 'GAME_OVER') {
+    titleEl.textContent = '🏆 게임 종료';
+    subEl.textContent = G.gameOverReason;
+    body.innerHTML = '';
+    return;
+  }
+
+  const p = G.players[G.turnOrder[G.turnIdx]];
+  if (p.isAI) {
+    titleEl.textContent = `🤖 ${p.name} 생각 중...`;
+    subEl.textContent = 'AI가 최적의 경제·물류 전략을 계산하고 있습니다.';
+    body.innerHTML = `<div class="action-card"><div class="ac-desc">잠시만 기다려 주세요...</div></div>`;
+    return;
+  }
+
+  if (G.phase === 'BIDDING') {
+    titleEl.textContent = `🐄 [${p.name}] 턴 순서 경매 입찰`;
+    subEl.textContent = `보유 소: ${p.cattle}마리 · 높게 입찰할수록 이번 라운드 선 플레이어가 됩니다.`;
+    if (bidAmount > p.cattle) bidAmount = p.cattle;
+    body.innerHTML = `
+      <div class="action-card">
+        <div class="ac-title">
+          <span>입찰할 소(🐄) 수량</span>
+          <strong style="color:#facc15; font-size:1.2rem;">${bidAmount} 🐄</strong>
+        </div>
+        <div class="ac-desc">입찰한 소는 경매 팟에 모였다가 라운드 시작 시 균등 분배됩니다.</div>
+        <div class="ac-btn-row">
+          <button class="mini-btn" onclick="bidAmount=Math.max(0,bidAmount-1); renderActionPanel();">− 1</button>
+          <button class="mini-btn" onclick="bidAmount=Math.min(${p.cattle},bidAmount+1); renderActionPanel();">+ 1</button>
+          <button class="mini-btn accent" onclick="submitBid(bidAmount)">입찰 확정</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // ACTION PHASE
+  titleEl.textContent = `🏛️ [${p.name}] 행동 페이즈 (보유 소: ${p.cattle}🐄)`;
+  subEl.textContent = actionMode === 'monument'
+    ? '보드에서 노란 테두리 땅을 터치해 기념비를 건설/증축하세요. (숫자는 자동 계산된 최소 소 비용)'
+    : '자원(🏺🐘🪵💎) 옆의 노란 테두리 빈 땅을 터치해 장인을 세우세요.';
+
+  const maxP = p.god === 'anansi' ? 4 : 3;
+  body.innerHTML = `
+    <div class="action-card ${actionMode==='monument'?'selected-mode':''}">
+      <div class="ac-title"><span>🏛️ 1. 기념비 건설 / 증축</span></div>
+      <div class="ac-desc">사거리(${getPlayerRange(p)}칸) 내 장인들로부터 최소 비용으로 의례품을 자동 구매합니다.</div>
+      <div class="ac-btn-row">
+        <button class="mini-btn ${actionMode==='monument'?'active':''}" onclick="actionMode='monument'; renderAll();">기념비 모드 선택</button>
+      </div>
+    </div>
+
+    <div class="action-card ${actionMode==='craftsman'?'selected-mode':''}">
+      <div class="ac-title"><span>🛠️ 2. 장인(Craftsman) 배치</span><span>가격: ${craftsmanPrice}🐄</span></div>
+      <div class="ac-desc">자원 인접 빈 땅에 장인을 세웁니다. 내 장인은 무료, 타인이 쓰면 소를 받습니다.</div>
+      <div class="ac-btn-row">
+        ${[1,2,3,4].filter(v => v <= maxP).map(v =>
+          `<button class="mini-btn ${actionMode==='craftsman'&&craftsmanPrice===v?'active':''}" onclick="actionMode='craftsman'; craftsmanPrice=${v}; renderAll();">${v}소</button>`
+        ).join('')}
+      </div>
+    </div>
+
+    <div class="action-card">
+      <div class="ac-btn-row" style="margin-top:0;">
+        <button class="mini-btn danger" onclick="endActionTurn()">✋ 행동 마치고 턴 종료</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderGodsPanel() {
+  const el = document.getElementById('panel-gods');
+  const p = G.players[G.turnOrder[G.turnIdx]];
+  const canPick = G.phase === 'ACTION' && !p.isAI;
+
+  el.innerHTML = `
+    <div style="font-size:0.78rem; font-weight:800; color:#facc15; margin-bottom:6px;">✨ 신 (1인 1신 · 선택 시 VR 영구 증가)</div>
+    <div class="card-grid" style="margin-bottom:12px;">
+      ${GODS.map(g => {
+        const taken = G.takenGods.includes(g.id);
+        return `
+          <div class="god-card ${taken?'owned':''}">
+            <div>
+              <div style="font-size:0.84rem; font-weight:800;">${g.name} <span class="vr-tag">VR +${g.vr}</span></div>
+              <div style="font-size:0.73rem; color:#a8a29e; margin-top:2px;">${g.desc}</div>
+            </div>
+            <button class="mini-btn accent" style="flex:0 0 auto; min-width:58px;" ${(!canPick || taken || p.god)?'disabled':''} onclick="chooseGod('${g.id}')">${taken?'선택됨':'선택'}</button>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <div style="font-size:0.78rem; font-weight:800; color:#93c5fd; margin-bottom:6px;">🎓 기술자 (중복 고용 가능 · VR 영구 증가)</div>
+    <div class="card-grid">
+      ${SPECIALISTS.map(s => {
+        const taken = G.takenSpecs.includes(s.id);
+        return `
+          <div class="god-card ${taken?'owned':''}">
+            <div>
+              <div style="font-size:0.84rem; font-weight:800;">${s.name} <span class="vr-tag">VR +${s.vr}</span></div>
+              <div style="font-size:0.73rem; color:#a8a29e; margin-top:2px;">${s.desc}</div>
+            </div>
+            <button class="mini-btn accent" style="flex:0 0 auto; min-width:58px;" ${(!canPick || taken)?'disabled':''} onclick="chooseSpecialist('${s.id}')">${taken?'고용됨':'고용'}</button>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderLog() {
+  document.getElementById('panel-log').innerHTML = `<div class="log-list">` + G.logs.map(l =>
+    `<div class="log-item ${l.isRound ? 'log-round' : ''}">${l.msg}</div>`
+  ).join('') + `</div>`;
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  ['action','gods','log'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+    document.getElementById('panel-' + t).style.display = t === tab ? 'block' : 'none';
+  });
+}
+
+/* ==========================================================================
+   8. TUTORIAL & ZOOM/PAN
+   ========================================================================== */
+function updateTutorialUI() {
+  const banner = document.getElementById('tutorial-banner');
+  if (!tutorialMode || tutorialStep >= TUTORIAL_STEPS.length) {
+    banner.classList.remove('show');
+    return;
+  }
+  const st = TUTORIAL_STEPS[tutorialStep];
+  document.getElementById('tut-step-tag').textContent = st.title;
+  document.getElementById('tut-text').innerHTML = st.text;
+  const nextBtn = document.getElementById('tut-next-btn');
+  nextBtn.style.display = st.requireManual ? 'inline-block' : 'none';
+  nextBtn.textContent = tutorialStep === TUTORIAL_STEPS.length - 1 ? '완료 ✓' : '다음 →';
+  banner.classList.add('show');
+}
+function advanceTutorialManual() { tutorialStep++; if (tutorialStep >= TUTORIAL_STEPS.length) tutorialMode = false; updateTutorialUI(); }
+function exitTutorial() { tutorialMode = false; updateTutorialUI(); }
+
+let panX = 0, panY = 0, scale = 1, isDragging = false, lastX = 0, lastY = 0, lastPinchDist = null;
+function applyTransform() { document.getElementById('viewport').setAttribute('transform', `translate(${panX},${panY}) scale(${scale})`); }
+function zoomBoard(f) { scale = Math.max(0.7, Math.min(2.6, scale * f)); applyTransform(); }
+function resetZoom() { panX = 0; panY = 0; scale = 1; applyTransform(); }
+
+const wrap = document.getElementById('board-wrap');
+wrap.addEventListener('pointerdown', e => {
+  if (e.target.closest('.zoom-controls') || e.target.closest('#tutorial-banner')) return;
+  isDragging = true; lastX = e.clientX; lastY = e.clientY;
+});
+wrap.addEventListener('pointermove', e => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  if (Math.hypot(dx, dy) > 1) { panX += dx; panY += dy; applyTransform(); }
+});
+wrap.addEventListener('pointerup', () => { isDragging = false; });
+wrap.addEventListener('pointercancel', () => { isDragging = false; });
+wrap.addEventListener('wheel', e => { e.preventDefault(); zoomBoard(e.deltaY < 0 ? 1.1 : 0.9); }, { passive: false });
+wrap.addEventListener('touchmove', e => {
+  if (e.touches.length === 2) {
+    const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    if (lastPinchDist) zoomBoard(dist / lastPinchDist);
+    lastPinchDist = dist;
+  }
+}, { passive: true });
+wrap.addEventListener('touchend', () => { lastPinchDist = null; });
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function confirmToLobby() { clearTimeout(aiTimer); saveGame(); initLobby(); showScreen('lobby-screen'); }
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+initLobby();
+</script>
+</body>
+</html>
